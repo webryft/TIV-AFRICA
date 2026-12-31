@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TIV Africa | Events and tickets</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#17123a"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<script>let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;window.offerInstall&&offerInstall()})</script>
+<style>
+.sheet{position:fixed;inset:auto 12px 12px;margin:0 auto;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:16px;padding:16px}.sheet:popover-open{animation:up .35s ease}
+:root{--bg:#faf8ff;--card:#fff;--ink:#17123a;--mute:#6a6685;--line:#e4e0f2;--gold:#f5a524;--leaf:#1f7a5c}
+.dark{--bg:#100c28;--card:#1b1640;--ink:#f3f1ff;--mute:#aaa5cc;--line:#332c66}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif;transition:background .3s}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--card);border-bottom:3px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:6px;margin-right:auto;font-weight:800;font-size:20px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea{width:100%;padding:12px;margin:5px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 14px;transition:transform .15s}
+button:active{transform:scale(.96)}.icon{border:0;padding:8px;position:relative;background:none}
+.main{background:var(--gold);border-color:var(--gold);color:#17123a;font-weight:700;width:100%;margin-top:8px}
+#count{position:absolute;top:0;right:0;font-size:11px;background:var(--leaf);color:#fff;border-radius:9px;padding:0 5px}
+main{max-width:520px;margin:auto;padding:14px}
+#flyer{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:linear-gradient(160deg,#3b1d8f,#e4572e)}
+h1{margin:12px 0 2px;line-height:1.15}p{margin:6px 0}.mute{color:var(--mute);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.step{display:flex;align-items:center;gap:10px}.step button{width:40px}
+dialog{width:min(440px,94vw);max-height:88vh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}
+dialog[open]{animation:up .3s ease}dialog::backdrop{background:#0b0720b0}
+#menu{margin:0 auto 0 0;height:100%;max-height:100%;width:min(300px,85vw);border-radius:0 16px 16px 0}#menu[open]{animation:side .3s ease}
+#menu button{display:block;width:100%;text-align:left;margin:6px 0}
+.x{float:right}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}@keyframes side{from{transform:translateX(-100%)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;clear:both}.grid button{padding:4px}.grid img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px}
+.ticket{border:2px dashed var(--gold);border-radius:12px;padding:12px;margin:10px 0}.code{font:700 20px monospace;word-break:break-all}
+.fall{position:fixed;top:-12px;width:8px;height:12px;pointer-events:none;z-index:9;animation:fall linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+#toast{border:0;background:var(--ink);color:var(--bg);position:fixed;inset:auto 16px 16px;margin:auto;width:fit-content;max-width:90vw}
+footer{text-align:center;padding:24px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header>
+<button class="icon" aria-label="Menu" onclick="menu.showModal()"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h18"/></svg></button>
+<div class="brand"><svg viewBox="0 0 100 100" style="width:34px;height:34px;fill:var(--gold);stroke:none"><path d="M22 8L45 5L52 12L72 14L80 32L94 35L78 62L79 72L68 90L56 95L50 78V65L44 54L46 47L34 49L20 45L8 31L11 18ZM86 68l5-2-5 17-4-2z"/></svg>TIV Africa</div>
+<button class="icon" aria-label="Search events" onclick="more()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button>
+<button class="icon" aria-label="Cart" onclick="checkout()"><svg viewBox="0 0 24 24"><path d="M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM15 7v10"/></svg><span id="count">0</span></button>
+<button class="icon" aria-label="Light or dark mode" onclick="theme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
+</header>
+<main>
+<div id="news"></div>
+<img id="flyer" src="image.jpg" alt="Event flyer">
+<h1 id="title">TIV Africa Live</h1><p class="mute" id="info">Date and venue to be announced</p>
+<button onclick="more()">More events</button> <button onclick="share()">Share</button>
+<h2>Choose tickets</h2><p class="mute" id="note"></p><div id="tiers"></div>
+<div class="row"><b>Total</b><b id="total">₦0</b></div>
+<button class="main" onclick="checkout()">Book now</button>
+</main>
+<footer>Copyright © 2027 TIV Africa</footer>
+
+<dialog id="menu"><button class="x" onclick="menu.close()" style="width:auto">Close</button><h2>Menu</h2><p class="mute" id="who"></p>
+<button onclick="go(auth)">Create account or log in</button><button onclick="go(mine);myTickets()">My tickets</button><button onclick="menu.close();more()">Book event</button><button id="installBtn" onclick="menu.close();offerInstall(true)">Install app</button><button onclick="go(about)">About TIV Africa</button><button onclick="go(contact)">Contact us</button><button onclick="fb.auth().signOut();menu.close()">Log out</button></dialog>
+
+<dialog id="auth"><button class="x" onclick="auth.close()">Close</button><h2>Your account</h2>
+<button class="main" onclick="google()">Continue with Google</button>
+<input id="aName" placeholder="Full name (new accounts)"><input id="aEmail" type="email" placeholder="Email"><input id="aPass" type="password" placeholder="Password (6 or more characters)">
+<button class="main" onclick="signIn(false)">Log in</button><button class="main" onclick="signIn(true)">Create account</button>
+<p><button onclick="forgot()">Forgot password</button></p></dialog>
+
+<dialog id="about"><button class="x" onclick="about.close()">Close</button><h2>About TIV Africa</h2><p>TIV Africa brings people together through live events across Africa. Pick a show, book your seat and keep your ticket on your phone.</p></dialog>
+<dialog id="contact"><button class="x" onclick="contact.close()">Close</button><h2>Contact us</h2><input id="cEmail" type="email" placeholder="Your email"><textarea id="cMsg" rows="5" maxlength="2000" placeholder="Your message"></textarea><button class="main" onclick="send()">Send message</button></dialog>
+<dialog id="list"><button class="x" onclick="list.close()">Close</button><h2>Events</h2><input id="q" placeholder="Search events" oninput="filter()"><div class="grid" id="grid"></div></dialog>
+<dialog id="pay"><button class="x" onclick="pay.close()">Close</button><h2>Your details</h2><div id="summary"></div><input id="name" placeholder="Full name"><input id="phone" type="tel" placeholder="Phone number"><button class="main" id="payBtn" onclick="payNow()">Pay with Paystack</button></dialog>
+<dialog id="mine"><button class="x" onclick="mine.close()">Close</button><h2>My tickets</h2><div id="tix"></div></dialog>
+<dialog id="msg"><button class="x" onclick="msg.close()">Close</button><h2 id="mT"></h2><p id="mB" style="white-space:pre-wrap"></p></dialog>
+<dialog id="toast" popover></dialog>
+<div id="install" class="sheet" popover="manual"><b>Install the TIV Africa app</b><p id="how">Open events and your tickets from your home screen.</p><button class="main" id="doInstall" onclick="install()">Install app</button><button class="main" style="background:none;color:inherit" onclick="later()">Not now</button></div>
+<div id="update" class="sheet" popover="manual"><b>A new version is ready</b><button class="main" onclick="waiting.postMessage('skip')">Update now</button></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script>
+const fb=firebase;fb.initializeApp({apiKey:"AIzaSyBoNHkEWs978EEV5ue0HM_oVh9dvac14Os",authDomain:"hashbank-b56b4.firebaseapp.com",projectId:"hashbank-b56b4",storageBucket:"hashbank-b56b4.firebasestorage.app",messagingSenderId:"338061059772",appId:"1:338061059772:web:c0724c0e3cd1492378d2b9"});
+const db=fb.firestore(),$=id=>document.getElementById(id),now=()=>fb.firestore.FieldValue.serverTimestamp();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),money=n=>'₦'+n.toLocaleString();
+let cfg={earlyBird:true,open:true},cart={},ev=1,user=null;
+const tiers=()=>[['reg','Regular',cfg.earlyBird?10000:20000],['vip','VIP',cfg.earlyBird?30000:35000],['t1','Table (1.5M)',1500000],['t2','Table (2.5M)',2500000],['t3','Table (4.5M)',4500000]];
+const file=n=>n==1?'image.jpg':'image'+n+'.jpg';
+const names=()=>Object.fromEntries((cfg.names||'').split('\n').filter(l=>l.includes('=')).map(l=>l.split('=').map(s=>s.trim())));
+const title=n=>names()[n]||(n==1?'TIV Africa Live':'TIV Africa event '+n);
+const sum=()=>tiers().reduce((a,[k,,p])=>a+p*(cart[k]||0),0);
+function toast(t){const e=$('toast');e.textContent=t;e.hidePopover();e.showPopover();clearTimeout(e.t);e.t=setTimeout(()=>e.hidePopover(),4500)}
+function draw(){$('tiers').innerHTML=tiers().map(([k,n,p])=>`<div class="row"><div><b>${n}</b><br>${money(p)}</div><div class="step"><button aria-label="Fewer ${n}" onclick="qty('${k}',-1)">−</button>${cart[k]||0}<button aria-label="More ${n}" onclick="qty('${k}',1)">+</button></div></div>`).join('');
+$('total').textContent=money(sum());$('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+$('note').textContent=!cfg.open?'Booking is closed.':cfg.earlyBird?'Early bird prices. At the venue: Regular ₦20,000, VIP ₦35,000.':'Standard prices.';
+$('title').textContent=title(ev);$('info').textContent=[cfg.date,cfg.venue].filter(Boolean).join(', ')||'Date and venue to be announced'}
+function qty(k,d){cart[k]=Math.min(10,Math.max(0,(cart[k]||0)+d));draw()}
+$('flyer').onerror=e=>{if(!e.target.src.endsWith('/image.jpg'))e.target.src='image.jpg'};
+function pick(n){ev=n;cart={};$('flyer').src=file(n);list.close();draw();scrollTo({top:0,behavior:'smooth'})}
+function more(){$('grid').innerHTML='';for(let n=1;n<=20;n++){const b=document.createElement('button');b.dataset.t=title(n).toLowerCase();b.style.order=n;b.innerHTML=`<img src="${file(n)}" alt=""><b>${esc(title(n))}</b><br>Book now`;b.onclick=()=>pick(n);
+b.querySelector('img').onerror=function(){if(names()[n]&&!this.src.endsWith('/image.jpg'))this.src='image.jpg';else if(n>1)b.remove()};$('grid').append(b)}list.showModal()}
+function filter(){for(const b of $('grid').children)b.hidden=!b.dataset.t.includes($('q').value.toLowerCase())}
+function theme(){localStorage.dark=document.body.classList.toggle('dark')?1:''}
+if(localStorage.dark)document.body.classList.add('dark');
+function go(d){menu.close();d.showModal()}
+function share(){navigator.share?navigator.share({title:title(ev),url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>toast('Link copied'))}
+const oops=e=>toast(e.message.replace('Firebase: ',''));
+function google(){fb.auth().signInWithPopup(new fb.auth.GoogleAuthProvider()).then(()=>auth.close()).catch(oops)}
+async function signIn(create){try{const a=fb.auth(),e=$('aEmail').value.trim(),p=$('aPass').value;
+if(create){const c=await a.createUserWithEmailAndPassword(e,p);await c.user.updateProfile({displayName:$('aName').value});await save(c.user)}else await a.signInWithEmailAndPassword(e,p);auth.close();toast('You are logged in')}catch(e){oops(e)}}
+const save=u=>db.doc('users/'+u.uid).set({name:u.displayName||'',email:u.email,ts:now()},{merge:true});
+function forgot(){fb.auth().sendPasswordResetEmail($('aEmail').value.trim()).then(()=>toast('Check your email for the reset link')).catch(oops)}
+function send(){const email=$('cEmail').value.trim(),m=$('cMsg').value.trim();if(!email.includes('@')||!m)return toast('Enter your email and message');
+db.collection('messages').add({email,msg:m,ts:now()}).then(()=>{$('cMsg').value='';contact.close();toast('Message sent')}).catch(oops)}
+function checkout(){if(!cfg.open)return toast('Booking is closed');if(!sum())return toast('Add a ticket first');if(!user){toast('Log in to book');return auth.showModal()}
+$('summary').innerHTML=tiers().filter(t=>cart[t[0]]).map(([k,n,p])=>`<div class="row"><span>${cart[k]} × ${n}</span><b>${money(p*cart[k])}</b></div>`).join('')+`<div class="row"><b>Total</b><b>${money(sum())}</b></div>`;$('name').value=user.displayName||'';pay.showModal()}
+async function payNow(){const name=$('name').value.trim(),phone=$('phone').value.trim();if(!name||!phone)return toast('Enter your name and phone number');
+const total=sum(),ref='TIV'+Date.now().toString(36).toUpperCase()+crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase();
+const tickets=tiers().flatMap(([k,n])=>Array(cart[k]||0).fill(n));
+if(!window.PaystackPop)return toast('Paystack did not load. Check your connection.');
+$('payBtn').disabled=true;
+try{await db.doc('orders/'+ref).set({uid:user.uid,email:user.email,name,phone,event:title(ev),tickets,total,status:'pending',used:[],ts:now()});
+pay.close();PaystackPop.setup({key:'pk_live_4ff37d15381d1d12c78fd66f7bc86beb64c59415',email:user.email,amount:total*100,currency:'NGN',ref,
+callback:function(){cart={};draw();toast('Payment sent. Your tickets become valid once confirmed.');mine.showModal();myTickets()},onClose:function(){toast('Payment window closed')}}).openIframe()}catch(e){oops(e)}
+$('payBtn').disabled=false}
+async function myTickets(){if(!user){$('tix').textContent='Log in to see your tickets.';return}
+try{const s=await db.collection('orders').where('uid','==',user.uid).get();
+$('tix').innerHTML=s.docs.map(d=>{const o=d.data();return o.tickets.map((t,i)=>`<div class="ticket"><b>${esc(o.event)}</b><br>${esc(t)}, ${esc(o.name)}<div class="code">${d.id}-${i+1}</div><b>${o.status!='paid'?'Awaiting payment confirmation. Not valid yet.':(o.used||[]).includes(i+1)?'Used':'Valid. Show this code at the gate.'}</b></div>`).join('')}).join('')||'No tickets yet. Book an event to see them here.'}catch(e){oops(e)}}
+fb.auth().onAuthStateChanged(u=>{user=u;$('who').textContent=u?u.email:'Not logged in';$('tix').innerHTML='';if(u)save(u).catch(()=>{});
+if(!sessionStorage.seen){sessionStorage.seen=1;db.collection('visits').add({email:u?u.email:'Guest',device:navigator.userAgent.slice(0,150),ts:now()}).catch(()=>{})}});
+function party(k){document.querySelectorAll('.fall').forEach(e=>e.remove());if(!k)return;const c=k=='christmas'?['#c62828','#1f7a5c','#f5a524']:['#f5a524','#8b5cf6','#e4572e'];
+for(let i=0;i<36;i++){const e=document.createElement('i');e.className='fall';e.style.cssText=`left:${Math.random()*100}%;background:${c[i%3]};animation-duration:${4+Math.random()*5}s;animation-delay:-${Math.random()*8}s`;document.body.append(e)}}
+db.doc('config/site').onSnapshot(s=>{const old=cfg.celebration;cfg={earlyBird:true,open:true,...s.data()};if(old!==cfg.celebration)party(cfg.celebration);draw()},()=>{});
+db.collection('broadcasts').orderBy('ts','desc').limit(3).onSnapshot(s=>{$('news').innerHTML='';s.forEach(d=>{const m=d.data(),b=document.createElement('button');b.className='main';b.style.margin='0 0 8px';b.textContent=m.title;b.onclick=()=>{$('mT').textContent=m.title;$('mB').textContent=m.body;msg.showModal()};$('news').append(b)})},()=>{});
+draw();
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+$('installBtn').hidden=!!installed;
+function offerInstall(asked){if(installed||(!asked&&Date.now()-(localStorage.later||0)<864e5))return;
+if(!asked&&!deferred&&!ios)return;
+$('doInstall').hidden=!deferred;
+$('how').textContent=deferred?'Open events and your tickets from your home screen.':ios?'Tap the Share button in your browser, then choose Add to Home Screen.':'Open your browser menu and choose Install app or Add to Home screen.';
+$('install').showPopover()}
+function later(){localStorage.later=Date.now();$('install').hidePopover()}
+async function install(){$('install').hidePopover();deferred.prompt();const c=await deferred.userChoice;if(c.outcome!='accepted')localStorage.later=Date.now();deferred=null}
+addEventListener('appinstalled',()=>{$('install').hidePopover();$('installBtn').hidden=true;toast('TIV Africa is installed')});
+setTimeout(offerInstall,2500);
+let waiting;
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;
+navigator.serviceWorker.register('sw.js').then(r=>{const show=w=>{waiting=w;$('update').showPopover()};if(r.waiting&&had)show(r.waiting);
+r.addEventListener('updatefound',()=>{const w=r.installing;w.addEventListener('statechange',()=>{if(w.state=='installed'&&had)show(w)})})}).catch(()=>{});
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()})}
+</script></body></html>
