@@ -1,1 +1,56 @@
-
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TIV Africa admin</title>
+<style>
+body{margin:0 auto;max-width:900px;padding:16px;font:15px/1.5 "Trebuchet MS",system-ui,sans-serif;background:#f4f2fb;color:#17123a}
+input,textarea,select,button{font:inherit;padding:10px;margin:4px 0;border:1px solid #cfcbe6;border-radius:8px}
+input:not([type=checkbox]),textarea{width:100%;box-sizing:border-box}
+button{cursor:pointer;background:#17123a;color:#fff}
+section{background:#fff;border-radius:12px;padding:14px;margin:12px 0;overflow-x:auto}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #eee;vertical-align:top}
+[hidden]{display:none}
+</style></head><body>
+<h1>TIV Africa admin</h1>
+<section id="login"><input id="email" type="email" placeholder="Admin email"><input id="pass" type="password" placeholder="Password"><button onclick="login()">Log in</button><p id="err"></p></section>
+<div id="app" hidden>
+<button onclick="fb.auth().signOut()">Log out</button> <span id="stats"></span>
+<section><h2>Site controls</h2>
+<label>Celebration mode <select id="celebration"><option value="">Off</option><option value="christmas">Christmas</option><option value="newyear">New Year</option></select></label><br>
+<label><input type="checkbox" id="earlyBird" checked> Early bird prices</label><br><label><input type="checkbox" id="open" checked> Booking open</label>
+<input id="date" placeholder="Event date and time"><input id="venue" placeholder="Venue">
+<textarea id="names" rows="4" placeholder="Event names, one per line, by image number:&#10;1=Main show&#10;2=Beach party"></textarea><button onclick="saveCfg()">Save changes</button></section>
+<section><h2>Check in a ticket</h2><input id="code" placeholder="Ticket code, e.g. TIVABC123-1"><button onclick="checkIn()">Check in</button></section>
+<section><h2>Broadcast</h2><input id="bT" placeholder="Title"><textarea id="bB" placeholder="Message"></textarea><button onclick="cast()">Send broadcast</button><table id="broadcasts"></table></section>
+<section><h2>Bookings</h2><p>Before marking a booking paid, find its reference in your Paystack dashboard and check that it succeeded for the same amount.</p><table id="orders"></table></section>
+<section><h2>Messages</h2><table id="messages"></table></section>
+<section><h2>Accounts</h2><table id="users"></table></section>
+<section><h2>Latest visits</h2><table id="visits"></table></section>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const fb=firebase;fb.initializeApp({apiKey:"AIzaSyBoNHkEWs978EEV5ue0HM_oVh9dvac14Os",authDomain:"hashbank-b56b4.firebaseapp.com",projectId:"hashbank-b56b4",appId:"1:338061059772:web:c0724c0e3cd1492378d2b9"});
+const db=fb.firestore(),$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),when=t=>t?t.toDate().toLocaleString():'';
+let subs=[],n={};
+const fail=e=>alert(e.message);
+function login(){fb.auth().signInWithEmailAndPassword($('email').value.trim(),$('pass').value).catch(e=>$('err').textContent=e.message)}
+function watch(name,head,row,limit=500){subs.push(db.collection(name).orderBy('ts','desc').limit(limit).onSnapshot(s=>{$(name).innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+s.docs.map(d=>'<tr>'+row(d.data(),d.id).map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+n[name]=s.size;if(name=='orders')n.paid=s.docs.reduce((a,d)=>a+(d.data().status=='paid'?d.data().total:0),0);
+$('stats').textContent=`${n.visits||0} visits, ${n.users||0} accounts, ${n.orders||0} bookings, ₦${(n.paid||0).toLocaleString()} confirmed (latest 500 of each)`},fail))}
+fb.auth().onAuthStateChanged(async u=>{subs.forEach(f=>f());subs=[];$('app').hidden=true;$('login').hidden=false;if(!u)return;
+const a=await db.doc('admins/'+u.uid).get().catch(()=>null);if(!a||!a.exists){$('err').textContent='Not an admin account. Your user ID: '+u.uid;return}
+$('login').hidden=true;$('app').hidden=false;
+db.doc('config/site').get().then(s=>{for(const[k,v]of Object.entries(s.data()||{})){const e=$(k);if(e)e[e.type=='checkbox'?'checked':'value']=v}}).catch(fail);
+watch('orders',['Booking','Customer','Tickets','Total','Status'],(o,id)=>[`${esc(id)}<br>${when(o.ts)}<br>${esc(o.event)}`,`${esc(o.name)}<br>${esc(o.email)}<br>${esc(o.phone)}`,esc(o.tickets.join(', ')),'₦'+Number(o.total).toLocaleString(),o.status=='paid'?'Paid':`<button data-pay="${esc(id)}">Mark paid</button>`]);
+watch('messages',['From','Message','Sent'],m=>[esc(m.email),esc(m.msg),when(m.ts)]);
+watch('users',['Name','Email','Last seen'],x=>[esc(x.name),esc(x.email),when(x.ts)]);
+watch('visits',['Visitor','Device','Time'],v=>[esc(v.email),esc(v.device),when(v.ts)]);
+watch('broadcasts',['Title','Sent',''],(b,id)=>[esc(b.title),when(b.ts),`<button data-del="${esc(id)}">Delete</button>`],20)});
+$('orders').onclick=e=>{const id=e.target.dataset.pay;if(id&&confirm('Have you checked this payment in Paystack?'))db.doc('orders/'+id).update({status:'paid'}).catch(fail)};
+$('broadcasts').onclick=e=>{const id=e.target.dataset.del;if(id&&confirm('Delete this broadcast?'))db.doc('broadcasts/'+id).delete().catch(fail)};
+function saveCfg(){const c={};for(const k of['celebration','date','venue','names'])c[k]=$(k).value;c.earlyBird=$('earlyBird').checked;c.open=$('open').checked;db.doc('config/site').set(c).then(()=>alert('Changes saved')).catch(fail)}
+function cast(){const title=$('bT').value.trim(),body=$('bB').value.trim();if(!title||!body)return alert('Enter a title and message');db.collection('broadcasts').add({title,body,ts:fb.firestore.FieldValue.serverTimestamp()}).then(()=>{$('bT').value=$('bB').value=''}).catch(fail)}
+async function checkIn(){const m=$('code').value.trim().toUpperCase().match(/^(TIV[A-Z0-9]+)-(\d+)$/);if(!m)return alert('That is not a ticket code');
+try{const r=db.doc('orders/'+m[1]),i=+m[2];alert(await db.runTransaction(async t=>{const o=(await t.get(r)).data();if(!o||i<1||i>o.tickets.length)return'Ticket not found';if(o.status!='paid')return'NOT PAID. Do not admit.';if((o.used||[]).includes(i))return'ALREADY USED. Do not admit.';t.update(r,{used:[...(o.used||[]),i]});return'Admit: '+o.tickets[i-1]+', '+o.name+', '+o.event}))}catch(e){fail(e)}}
+</script></body></html>
