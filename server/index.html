@@ -10,7 +10,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;bord
 [hidden]{display:none}
 </style></head><body>
 <h1>TIV Africa admin</h1>
-<section id="login"><input id="email" type="email" placeholder="Admin email"><input id="pass" type="password" placeholder="Password"><button onclick="login()">Log in</button><p id="err"></p></section>
+<section id="login"><input id="email" type="email" value="maxwellfbisteven@gmail.com" readonly><input id="pass" type="password" placeholder="Password"><button onclick="login()">Log in</button> <button onclick="reset()">Create or forgot password</button> <button onclick="google()">Continue with Google</button><p id="err"></p></section>
 <div id="app" hidden>
 <button onclick="fb.auth().signOut()">Log out</button> <span id="stats"></span>
 <section><h2>Site controls</h2>
@@ -34,12 +34,19 @@ const db=fb.firestore(),$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),when=t=>t?t.toDate().toLocaleString():'';
 let subs=[],n={};
 const fail=e=>alert(e.message);
+const ADMIN='maxwellfbisteven@gmail.com';
+const say=t=>$('err').textContent=t;
+function google(){fb.auth().signInWithPopup(new fb.auth.GoogleAuthProvider()).catch(e=>say(e.message))}
+async function reset(){try{const a=fb.auth();
+try{await a.createUserWithEmailAndPassword(ADMIN,crypto.randomUUID()+'Aa1!')}catch(e){if(e.code!='auth/email-already-in-use')throw e}
+await a.sendPasswordResetEmail(ADMIN);await a.signOut();say('Check '+ADMIN+' (and Spam) for the link to set your password. Then log in here.')}catch(e){say(e.message)}}
 function login(){fb.auth().signInWithEmailAndPassword($('email').value.trim(),$('pass').value).catch(e=>$('err').textContent=e.message)}
 function watch(name,head,row,limit=500){subs.push(db.collection(name).orderBy('ts','desc').limit(limit).onSnapshot(s=>{$(name).innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+s.docs.map(d=>'<tr>'+row(d.data(),d.id).map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
 n[name]=s.size;if(name=='orders')n.paid=s.docs.reduce((a,d)=>a+(d.data().status=='paid'?d.data().total:0),0);
 $('stats').textContent=`${n.visits||0} visits, ${n.users||0} accounts, ${n.orders||0} bookings, ₦${(n.paid||0).toLocaleString()} confirmed (latest 500 of each)`},fail))}
 fb.auth().onAuthStateChanged(async u=>{subs.forEach(f=>f());subs=[];$('app').hidden=true;$('login').hidden=false;if(!u)return;
-const a=await db.doc('admins/'+u.uid).get().catch(()=>null);if(!a||!a.exists){$('err').textContent='Not an admin account. Your user ID: '+u.uid;return}
+if(u.email.toLowerCase()!==ADMIN){say('This account is not the admin.');return}
+if(!u.emailVerified){say('Email not confirmed yet. Use "Create or forgot password" and open the link sent to your Gmail.');return}
 $('login').hidden=true;$('app').hidden=false;
 db.doc('config/site').get().then(s=>{for(const[k,v]of Object.entries(s.data()||{})){const e=$(k);if(e)e[e.type=='checkbox'?'checked':'value']=v}}).catch(fail);
 watch('orders',['Booking','Customer','Tickets','Total','Status'],(o,id)=>[`${esc(id)}<br>${when(o.ts)}<br>${esc(o.event)}`,`${esc(o.name)}<br>${esc(o.email)}<br>${esc(o.phone)}`,esc(o.tickets.join(', ')),'₦'+Number(o.total).toLocaleString(),o.status=='paid'?'Paid':`<button data-pay="${esc(id)}">Mark paid</button>`]);
