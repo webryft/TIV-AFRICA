@@ -56,6 +56,7 @@ footer{text-align:center;padding:24px;color:var(--mute)}
 <button onclick="go(auth)">Create account or log in</button><button onclick="go(mine);myTickets()">My tickets</button><button onclick="menu.close();more()">Book event</button><button id="installBtn" onclick="menu.close();offerInstall(true)">Install app</button><button onclick="go(about)">About TIV Africa</button><button onclick="go(contact)">Contact us</button><button onclick="fb.auth().signOut();menu.close()">Log out</button></dialog>
 
 <dialog id="auth"><button class="x" onclick="auth.close()">Close</button><h2>Your account</h2>
+<p id="aErr" role="alert" style="color:#d64545;font-weight:700"></p>
 <button class="main" onclick="google()">Continue with Google</button>
 <input id="aName" placeholder="Full name (new accounts)"><input id="aEmail" type="email" placeholder="Email"><input id="aPass" type="password" placeholder="Password (6 or more characters)">
 <button class="main" onclick="signIn(false)">Log in</button><button class="main" onclick="signIn(true)">Create account</button>
@@ -85,7 +86,7 @@ const file=n=>n==1?'image.jpg':'image'+n+'.jpg';
 const names=()=>Object.fromEntries((cfg.names||'').split('\n').filter(l=>l.includes('=')).map(l=>l.split('=').map(s=>s.trim())));
 const title=n=>names()[n]||(n==1?'TIV Africa Live':'TIV Africa event '+n);
 const sum=()=>tiers().reduce((a,[k,,p])=>a+p*(cart[k]||0),0);
-function toast(t){const e=$('toast');e.textContent=t;e.hidePopover();e.showPopover();clearTimeout(e.t);e.t=setTimeout(()=>e.hidePopover(),4500)}
+function toast(t){const e=$('toast');e.textContent=t;if(!e.showPopover)return alert(t);if(e.matches(':popover-open'))e.hidePopover();e.showPopover();clearTimeout(e.t);e.t=setTimeout(()=>{if(e.matches(':popover-open'))e.hidePopover()},4500)}
 function draw(){$('tiers').innerHTML=tiers().map(([k,n,p])=>`<div class="row"><div><b>${n}</b><br>${money(p)}</div><div class="step"><button aria-label="Fewer ${n}" onclick="qty('${k}',-1)">−</button>${cart[k]||0}<button aria-label="More ${n}" onclick="qty('${k}',1)">+</button></div></div>`).join('');
 $('total').textContent=money(sum());$('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
 $('note').textContent=!cfg.open?'Booking is closed.':cfg.earlyBird?'Early bird prices. At the venue: Regular ₦20,000, VIP ₦35,000.':'Standard prices.';
@@ -101,11 +102,14 @@ if(localStorage.dark)document.body.classList.add('dark');
 function go(d){menu.close();d.showModal()}
 function share(){navigator.share?navigator.share({title:title(ev),url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>toast('Link copied'))}
 const oops=e=>toast(e.message.replace('Firebase: ',''));
-function google(){fb.auth().signInWithPopup(new fb.auth.GoogleAuthProvider()).then(()=>auth.close()).catch(oops)}
-async function signIn(create){try{const a=fb.auth(),e=$('aEmail').value.trim(),p=$('aPass').value;
-if(create){const c=await a.createUserWithEmailAndPassword(e,p);await c.user.updateProfile({displayName:$('aName').value});await save(c.user)}else await a.signInWithEmailAndPassword(e,p);auth.close();toast('You are logged in')}catch(e){oops(e)}}
-const save=u=>db.doc('users/'+u.uid).set({name:u.displayName||'',email:u.email,ts:now()},{merge:true});
-function forgot(){fb.auth().sendPasswordResetEmail($('aEmail').value.trim()).then(()=>toast('Check your email for the reset link')).catch(oops)}
+const WHY={'auth/operation-not-allowed':'This sign-in method is turned off in Firebase.','auth/configuration-not-found':'Firebase Authentication is not set up for this project.','auth/unauthorized-domain':'This website address is not in Firebase Authorized domains.','auth/email-already-in-use':'This email already has an account. Tap Log in.','auth/invalid-credential':'Wrong email or password. If you joined with Google, use Continue with Google.','auth/invalid-login-credentials':'Wrong email or password.','auth/weak-password':'Use at least 6 characters for the password.','auth/invalid-email':'Enter a valid email address.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups or open the site in Chrome or Safari.','auth/operation-not-supported-in-this-environment':'Open the site from its https web address, not from a saved file.','auth/network-request-failed':'Network problem. Check your connection.'};
+function why(e){const t=(WHY[e.code]||e.message)+' ('+(e.code||'error')+')';$('aErr').textContent=t;toast(t)}
+function google(){$('aErr').textContent='';fb.auth().signInWithPopup(new fb.auth.GoogleAuthProvider()).then(()=>auth.close()).catch(why)}
+async function signIn(create){$('aErr').textContent='';const a=fb.auth(),e=$('aEmail').value.trim(),p=$('aPass').value,name=$('aName').value.trim();
+if(!e||!p)return $('aErr').textContent='Enter your email and password.';
+try{if(create){const c=await a.createUserWithEmailAndPassword(e,p);if(name){await c.user.updateProfile({displayName:name});save(c.user).catch(()=>{})}}else await a.signInWithEmailAndPassword(e,p);auth.close();toast('You are logged in')}catch(x){why(x)}}
+const save=u=>db.doc('users/'+u.uid).set({...(u.displayName?{name:u.displayName}:{}),email:u.email,ts:now()},{merge:true});
+function forgot(){fb.auth().sendPasswordResetEmail($('aEmail').value.trim()).then(()=>toast('Check your email for the reset link')).catch(why)}
 function send(){const email=$('cEmail').value.trim(),m=$('cMsg').value.trim();if(!email.includes('@')||!m)return toast('Enter your email and message');
 db.collection('messages').add({email,msg:m,ts:now()}).then(()=>{$('cMsg').value='';contact.close();toast('Message sent')}).catch(oops)}
 function checkout(){if(!cfg.open)return toast('Booking is closed');if(!sum())return toast('Add a ticket first');if(!user){toast('Log in to book');return auth.showModal()}
